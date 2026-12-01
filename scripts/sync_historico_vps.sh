@@ -29,16 +29,18 @@ sync_designaciones() {
   echo "▶ designaciones → VPS (upsert)…"
   {
     echo "DROP TABLE IF EXISTS historico._stg_desig;"
-    echo "CREATE UNLOGGED TABLE historico._stg_desig (fecha text, entidad text, cargo text, nombre text, norma text, sumilla text, fuente_url text, captured_at text);"
+    echo "CREATE UNLOGGED TABLE historico._stg_desig (fecha text, entidad text, cargo text, nombre text, norma text, sumilla text, fuente_url text, captured_at text, fecha_norma text, rol text);"
     echo "COPY historico._stg_desig FROM STDIN WITH (FORMAT csv, HEADER true);"
     tr -d '\000\r' < data/designaciones.csv
     printf '\\.\n'
     cat <<'SQL'
 INSERT INTO historico.designacion (fecha,entidad,cargo,cargo_norm,nombre,nombre_norm,norma,sumilla,fuente_url,captured_at)
-SELECT NULLIF(fecha,'')::date, coalesce(entidad,''), coalesce(cargo,''), historico.norm(cargo),
+SELECT DISTINCT ON (fuente_url) NULLIF(fecha,'')::date, coalesce(entidad,''), coalesce(cargo,''), historico.norm(cargo),
        coalesce(nombre,''), historico.norm(nombre), coalesce(norma,''), coalesce(sumilla,''),
        NULLIF(fuente_url,''), NULLIF(captured_at,'')::timestamptz
 FROM historico._stg_desig WHERE NULLIF(fuente_url,'') IS NOT NULL
+-- una norma puede repetirse en el CSV (reescaneos); la clave única es fuente_url → se toma la última captura
+ORDER BY fuente_url, captured_at DESC
 ON CONFLICT (fuente_url) DO UPDATE SET
   fecha=EXCLUDED.fecha, entidad=EXCLUDED.entidad, cargo=EXCLUDED.cargo, cargo_norm=EXCLUDED.cargo_norm,
   nombre=EXCLUDED.nombre, nombre_norm=EXCLUDED.nombre_norm, norma=EXCLUDED.norma,
