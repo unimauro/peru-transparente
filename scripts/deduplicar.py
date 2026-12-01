@@ -55,7 +55,12 @@ def main() -> None:
         w = csv.DictWriter(fh, fieldnames=list(fields))
         w.writeheader()
         w.writerows(out)
-    MAP.write_text(json.dumps(compartido))
+    # Se acumula sobre el mapa previo: las copias descartadas en corridas anteriores ya no están en el
+    # CSV, así que reescribirlo solo con lo de esta corrida borraba sus marcas de "planilla compartida".
+    previo = json.loads(MAP.read_text()) if MAP.exists() else {}
+    presentes = set(by_ent) - drop
+    previo = {k: v for k, v in previo.items() if k not in presentes}
+    MAP.write_text(json.dumps({**previo, **compartido}))
 
     print(f"✔ Dedup: {len(rows):,} → {len(out):,} filas "
           f"(−{len(rows) - len(out):,}) · {len(drop)} entidades comparten planilla con su 'padre'")

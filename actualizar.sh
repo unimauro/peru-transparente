@@ -9,6 +9,9 @@
 #                           ./actualizar.sh 15        # 15 min de scrape
 set -euo pipefail
 cd "$(dirname "$0")"
+# Homebrew primero: el job de launchd trae /usr/bin al inicio del PATH y /usr/bin/git es el
+# shim de Xcode, que aborta si la licencia no está aceptada (bloqueó el push del 24 al 30-nov-2026).
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 PY=.venv/bin/python
 MIN="${1:-8}"
 

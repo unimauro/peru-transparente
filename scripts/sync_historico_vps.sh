@@ -22,7 +22,7 @@ VPS="${VPS_SSH:-vidlif-vps}"
 CT="${VPS_PG_CONTAINER:-api-tunky-db}"
 DB="${VPS_PG_DB:-peru_transparente}"
 USER_PG="${VPS_PG_USER:-tunky}"
-REMOTE="gunzip | docker exec -i $CT psql -U $USER_PG -d $DB -v ON_ERROR_STOP=1"
+REMOTE="gunzip | docker exec -i $CT psql -U $USER_PG -d $DB -v ON_ERROR_STOP=1 --single-transaction"
 
 sync_designaciones() {
   [ -f data/designaciones.csv ] || { echo "  (sin data/designaciones.csv; se omite)"; return; }

@@ -164,8 +164,14 @@ class PtePersonalConnector:
     def fetch_entity(
         self, id_entidad: int, anio: int, mes: int,
         regimes: list[int] | None = None, max_pages: int = 200, entity_name: str | None = None,
+        hard_max_pages: int = 4000,
     ) -> Iterator[FuncionarioRow]:
-        """Genera filas de funcionarios de una entidad/período, TODOS los regímenes y páginas."""
+        """Genera filas de funcionarios de una entidad/período, TODOS los regímenes y páginas.
+
+        `max_pages` solo limita la paginación clásica (sin enlace "Ultimo"). Cuando el portal declara
+        el total de páginas se recorren todas, hasta `hard_max_pages`: el tope fijo de 200 páginas
+        cortaba a 6,000 filas por régimen a MINSA, EsSalud, SUNAT, Ministerio Público o la FAP.
+        """
         name = entity_name or self.entity_name(self._get(id_entidad)) or f"Entidad {id_entidad}"
         self.failures, self.incomplete = [], []
         for reg in (regimes or list(REGIMES)):
@@ -174,7 +180,10 @@ class PtePersonalConnector:
             pag = 0
             while True:
                 pag += 1
-                if pag > max_pages or (n_pages is not None and pag > n_pages):
+                if n_pages is not None:
+                    if pag > min(n_pages, hard_max_pages):
+                        break
+                elif pag > max_pages:
                     break
                 try:
                     resp = self._get_query(id_entidad, anio, mes, reg, pag)
