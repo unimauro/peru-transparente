@@ -25,6 +25,7 @@ const NAV_MAS: [string, string][] = [
   ["/ordenes", "Locadores"],
   ["/autoridades", "Autoridades"],
   ["/regiones", "Regiones"],
+  ["/cobertura", "¿Quién publica?"],
   ["/metodologia", "FAQ / Metodología"],
 ];
 export const NAV: [string, string][] = [...NAV_PRIMARIA, ...NAV_MAS];

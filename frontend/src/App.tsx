@@ -16,6 +16,7 @@ import { Sanciones } from "@/pages/Sanciones";
 import { Trayectorias } from "@/pages/Trayectorias";
 import { Historico } from "@/pages/Historico";
 import { Costo } from "@/pages/Costo";
+import { Cobertura } from "@/pages/Cobertura";
 import { NotFound } from "@/pages/NotFound";
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/trayectorias" element={<Trayectorias />} />
         <Route path="/historico" element={<Historico />} />
         <Route path="/costo" element={<Costo />} />
+        <Route path="/cobertura" element={<Cobertura />} />
         <Route path="/autoridades" element={<Autoridades />} />
         <Route path="/regiones" element={<Regiones />} />
         <Route path="/metodologia" element={<Metodologia />} />

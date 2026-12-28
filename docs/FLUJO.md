@@ -69,6 +69,7 @@ flowchart TD
 |---|---|---|
 | 1 | `python scripts/descargar_catalogo.py` | `data/entidades.csv` (universo 2 308, ordenado por prioridad) |
 | 2 | `python scripts/scrape_funcionarios.py --ids-file data/entidades.csv --year 2026 --resume` | `data/funcionarios.csv` (planilla actual, nominal) |
+| 2b | `./scripts/barrido_paralelo.sh` + `python scripts/integrar_rebarrido.py data/barrido/<lote>.out.csv` | re-barrido en N trabajadores; reemplaza por entidad sin retroceder |
 | 3 | `python scripts/scrape_autoridades.py --resume` | `data/autoridades.csv` (rectores, ministros… de gob.pe) |
 | 4 | `python scripts/scrape_historico.py --ids-file data/_con_datos.csv --years 2024,2021,2018,2015` | `data/funcionarios_historico.csv` (trayectorias) |
 | 5 | `python scripts/procesar_airhsp.py` | `data/airhsp_*.csv` (cobertura total agregada del MEF) |
@@ -78,6 +79,7 @@ flowchart TD
 | 9 | `python scripts/build_personas.py` | índice de personas + **trayectoria** (shards por letra) |
 | 10 | `python scripts/build_redes.py` | grafo institucional (entidades unidas por personas) |
 | 11 | `python scripts/build_salarios.py` | `salarios.json` (distribución, top, por régimen) |
+| 11b | `python scripts/build_cobertura.py` | `cobertura.json` (quién publica planilla, solo CAS, atraso) |
 | 12 | `python scripts/build_og_sections.py` | imágenes OG + stubs HTML por sección |
 | 13 | `cd frontend && npm run build` | `dist/` (SPA) |
 | 14 | `git push` → CI `deploy-pages.yml` | publica en GitHub Pages |

@@ -20,13 +20,16 @@ kpi = json.loads((PUB / "data/national_kpis.json").read_text())
 sal = json.loads((PUB / "data/salarios.json").read_text()) if (PUB / "data/salarios.json").exists() else {}
 san = json.loads((PUB / "data/sanciones.json").read_text()) if (PUB / "data/sanciones.json").exists() else {}
 con = json.loads((PUB / "data/contratos.json").read_text()) if (PUB / "data/contratos.json").exists() else {}
+cob = json.loads((PUB / "data/cobertura.json").read_text()) if (PUB / "data/cobertura.json").exists() else {}
+red = json.loads((PUB / "data/personas_red.json").read_text()) if (PUB / "data/personas_red.json").exists() else {}
+n_personas = sum(len(json.loads(f.read_text()).get("items", [])) for f in (PUB / "data/personas").glob("*.json"))
 fmt = lambda n: f"{int(n):,}".replace(",", " ")
 
 SECCIONES = {
     "funcionarios": ("Servidores públicos", "Todo el personal del Estado con cargo, dependencia y sueldo",
                      f"{fmt(kpi['total_funcionarios'])} servidores", "#1aa3c0"),
     "personas": ("Buscador de personas", "Encuentra a cualquiera y mira en cuántas entidades aparece — grafo de poder",
-                 "210 203 personas · 2 470 en redes", "#a78bfa"),
+                 f"{fmt(n_personas)} personas · {fmt(red.get('total', 0))} en redes", "#a78bfa"),
     "entidades": ("Entidades del Estado", "Ministerios, reguladores, universidades, FF.AA., empresas, municipios",
                   f"{fmt(kpi['total_entities'])} entidades", "#4f8cff"),
     "sueldos": ("Sueldos del Estado", "Distribución, comparación por entidad y los sueldos más altos",
@@ -37,6 +40,8 @@ SECCIONES = {
                     "5 637 autoridades", "#f59e0b"),
     "sanciones": ("Servidores sancionados", "Destituciones, inhabilitaciones y suspensiones vigentes del RNSSC (SERVIR)",
                   f"{fmt(san.get('total_sanciones', 0))} sanciones vigentes", "#e4572e"),
+    "cobertura": ("¿Quién publica su planilla?", "Qué entidades del Estado transparentan su personal, qué regímenes y con cuánto atraso",
+                  f"{fmt((cob.get('resumen') or {}).get('sin_datos', 0))} entidades sin personal publicado", "#f3c04c"),
     "contratos": ("Contratos del Estado", "Quién compra y quién vende: adjudicaciones OCDS/SEACE por entidad y proveedor",
                   f"S/ {fmt((con.get('_meta') or {}).get('monto_total', 0))} adjudicado", "#1aa3c0"),
 }

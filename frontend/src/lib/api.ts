@@ -41,6 +41,7 @@ export const staticData = {
   botContext: () => getJSON<{ context: string }>(`${STATIC_BASE}/bot_context.json`),
   historicoSerie: () => getJSON(`${STATIC_BASE}/historico_serie.json`),
   costoEstado: () => getJSON(`${STATIC_BASE}/costo_estado.json`),
+  cobertura: () => getJSON(`${STATIC_BASE}/cobertura.json`),
 };
 
 // ── Asistente (gateway IA ai.tunky.net → OpenRouter) ──────────────────────

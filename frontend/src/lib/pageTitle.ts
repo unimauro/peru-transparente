@@ -16,6 +16,7 @@ const TITULOS: [RegExp, string][] = [
   [/^\/trayectorias$/, "Trayectorias de poder"],
   [/^\/historico$/, "Histórico"],
   [/^\/costo$/, "Costo del Estado"],
+  [/^\/cobertura$/, "¿Quién publica su planilla?"],
   [/^\/autoridades$/, "Autoridades"],
   [/^\/regiones$/, "Regiones"],
   [/^\/metodologia$/, "FAQ y metodología"],
