@@ -2,22 +2,25 @@
 
 > Estado vivo del proyecto. Se prioriza por **valor/esfuerzo** y se mantiene el principio **estático-primero**:
 > cada entrega cierra con un release navegable en GitHub Pages y datos trazables a la fuente.
-> Última actualización: junio 2026.
+> Última actualización: 28 de diciembre de 2026.
 
 ---
 
 ## ✅ Logrado (estado actual)
 
-La meta original de "≥100k funcionarios indexados con historial" ya se superó.
-
-- **213 101 servidores nominales** (PTE 2026, deduplicados) de 646 entidades con datos / 2 308 del catálogo (99% barrido).
-- **653k filas históricas** (dic 2015/2018/2021/2024) → índice de **403 319 personas con trayectoria** año a año. 🔄 **En curso (jun-2026): densificación** a 2016/2017/2019/2022/2025 (años que el PTE sí publica) para trazas más completas.
-- **5 637 autoridades** de gob.pe · **panorama AIRHSP/MEF** de 2 722 207 servidores (dic-2025, incl. docentes y FF.AA./PNP que el PTE no publica).
-- **Dashboards live:** Inicio · Entidades (con/sin/compartida) · Funcionarios (por nivel + jerarquía Sector→Pliego) · Personas (buscador 403k + grafo persona↔entidad + red institucional + **trayectoria timeline**) · **Trayectorias de poder** (solo-búsqueda: quién fue mando en varias instituciones 2015→2026) · **Locadores** (órdenes de servicio OCDS por RUC/DNI) · Sueldos (ECharts) · Regiones (choropleth) · Autoridades · FAQ.
-- **Asistente IA** (chatbot) anclado a los datos del portal, vía gateway `ai.tunky.net` (key server-side, costo $0; system-prompt forzado por el servidor anti-jailbreak) + **render markdown** reutilizable.
-- **Refresco diario automático** desde la laptop (launchd 22:00, `actualizar.sh`) — esquiva el geobloqueo del OECE a las IPs de GitHub Actions.
-- **Usabilidad móvil:** buscadores a todo el ancho (sin zoom iOS) + menú hamburguesa.
-- **Pipeline reproducible** documentado (`docs/FLUJO.md`) + dedup crítico (planillas padre/hijo) resuelto.
+- **590 584 servidores nominales** (PTE, nov-2026) de 786 entidades con datos / 2 308 del catálogo, **con regímenes 276 y 728**
+  (nombrados y docentes, 62 % del total) tras corregir el conector (oct-2026) y su tope de 200 páginas (dic-2026),
+  que cortaba a MINSA, EsSalud, SUNAT, Ministerio Público y FAP en 6 000 filas por régimen.
+- **Índice de 788 494 personas** con trayectoria 2015–2026 + **API histórica en el VPS** (`api.tunky.net/peru`, 2.0 M filas de planilla, 788 k personas).
+- **5 637 autoridades** de gob.pe · **AIRHSP/MEF**: 1 334 972 activos del Gobierno Nacional y Regional (dic-2025), pensionistas aparte.
+- **Secciones live:** Inicio (contador vivo del costo) · Entidades · Funcionarios (+ jerarquía Sector→Pliego, solo activos) · Personas ·
+  Histórico · **Costo** · Contratos (SEACE/OCDS) · Sanciones (RNSSC) · Nuevos funcionarios · Trayectorias · Locadores (**con duración y monto por mes**) ·
+  Autoridades · Regiones · **¿Quién publica su planilla?** (cobertura) · FAQ.
+- **Tarjeta para compartir** en 15 secciones (OG + stub por ruta).
+- **Asistente IA** anclado a los datos del portal vía gateway `ai.tunky.net`.
+- **Refresco diario automático** desde la laptop (launchd 22:00): OCDS, contratos, designaciones, duración de órdenes, trayectorias, serie histórica.
+- **Re-barrido de planilla reproducible:** `barrido_paralelo.sh` (un trabajador: el PTE se degrada con varios) → `cerrar_barrido.sh`
+  (integra sin retroceder, reconstruye, valida, publica y sincroniza el VPS).
 
 ---
 
@@ -25,20 +28,20 @@ La meta original de "≥100k funcionarios indexados con historial" ya se superó
 
 Pulir y exponer valor que ya está casi listo en los datos.
 
-- [x] **Página de Designaciones/Rotación.** Live en `/nuevos` (El Peruano + altas de planilla). Pendiente: `designaciones_total` oscila entre corridas (3617→2955→3654) por el recorte de `build_nuevos_funcionarios.py`; estabilizar el conteo.
-- [x] **Sección `/costo` "¿Cuánto cuesta el Estado en personal?"** (26-oct-2026, tras revisión adversarial de 25 hallazgos). Pendientes derivados: (a) `build_costo.py` hace red (BCRP/INEI) → correr a mano cada enero + tras nuevo AIRHSP; (b) verificar art. 9.4 Ley 31638 (no leído); (c) universo municipal: AIRHSP no cubre GL (~228k) → buscar fuente; (d) `jerarquia_estado.json` sigue contando pensionistas ONP en Economía y Finanzas → separar activos ahí también; (e) probar visualmente /costo en móvil.
-- [x] **Serie histórica diaria + sección "Evolución"** (25-oct-2026): `scripts/snapshot_historico.py`, `data/historico/`, `historico_serie.json`, gráfico en Home. Pendiente: planilla PTE (`funcionarios`) es constante desde jun-2026 porque se refresca a mano → programar re-barrido periódico desde la laptop (no CI: el PTE devuelve 500 al runner y el 21-oct commiteó datos en cero; ver guard en `build_site_data.py`).
+- [x] **Página de Designaciones/Rotación.** Live en `/nuevos`. El conteo oscilaba (713↔2 872) porque el scraper borraba el CSV y el corte de 10 min lo dejaba a medias; desde dic-2026 acumula y deduplica (historial recuperado de git: 2 976 designaciones).
+- [x] **Sección `/costo` "¿Cuánto cuesta el Estado en personal?"** (26-oct-2026, tras revisión adversarial de 25 hallazgos). Pendientes derivados: (a) `build_costo.py` hace red (BCRP/INEI) → correr a mano cada enero + tras nuevo AIRHSP; (b) verificar art. 9.4 Ley 31638 (no leído); (c) universo municipal: AIRHSP no cubre GL (~228k) → buscar fuente; ~~(d) jerarquía con pensionistas ONP~~ hecho con `build_jerarquia.py` (dic-2026); (e) probar visualmente /costo en móvil.
+- [x] **Serie histórica diaria + sección "Evolución"** (25-oct-2026): `scripts/snapshot_historico.py`, `data/historico/`, `historico_serie.json`, gráfico en Home. Re-barrido de planilla: nov-2026 (276/728) y dic-2026 (completo, `cerrar_barrido.sh`). Pendiente: programarlo mensual en launchd (no CI: el PTE devuelve 500 al runner).
 - [x] ~~**Refresco automático.**~~ Hecho vía laptop (launchd 22:00 + `actualizar.sh`), porque el OECE bloquea las IPs de GitHub Actions (403). Genera OCDS + trayectorias + bot, commitea y despliega solo.
 - [ ] **Bot v1.1.** Panel de consumo (`/admin` del gateway), sugerencias contextuales por sección, y memoria de “no sé” honesto. Medir uso real antes de invertir más.
-- [ ] **Calidad/cobertura como dashboard.** Hacer visible qué entidades NO transparentan (hallazgo fuerte): FONAFE, FF.AA., PNP, INPE, 27/35 universidades solo CAS.
-- [ ] **OG/SEO por sección** (verificar que cada pestaña tenga su tarjeta social).
+- [x] **Calidad/cobertura como dashboard.** Live en `/cobertura` (dic-2026): entidades sin personal publicado, solo CAS y con 3+ meses de atraso, por tipo y con enlace al PTE. Pendiente: serie mensual de cobertura para ver si mejora.
+- [x] **OG/SEO por sección.** 15 tarjetas; corregido `/sueldos`, que redirigía a una ruta inexistente.
 
 ## Fase B — Profundidad de datos (mediano plazo)
 
 Cerrar las brechas que convierten el portal en herramienta de **eficiencia del Estado**.
 
 - [ ] **Locadores a escala real.** El OCDS topa en ~página 500 (~10k recientes). Estrategia de barrido por ventanas de fecha / por entidad / enumeración de OCID para cubrir el universo, y **cruce masivo con planilla** (señal de doble percepción — el mayor valor analítico).
-- [ ] **Locadores: monto mensual vs total.** El feed `/releases` del OCDS **NO trae la duración del contrato** (`award.contractPeriod`=null), así que el monto total confunde (puede ser 6, 10, 12 meses). Pendiente: traer el período desde el endpoint de contrato/record por ocid (o parsear la descripción) → calcular meses + estimado mensual; mientras tanto, etiquetar claramente "monto total · duración no informada".
+- [x] **Locadores: monto mensual vs total.** Hecho (dic-2026): `enriquecer_ordenes_duracion.py` trae `contracts.period` del record OCDS por orden; la tabla muestra meses y monto por mes. Nota original: El feed `/releases` del OCDS **NO trae la duración del contrato** (`award.contractPeriod`=null), así que el monto total confunde (puede ser 6, 10, 12 meses). Pendiente: traer el período desde el endpoint de contrato/record por ocid (o parsear la descripción) → calcular meses + estimado mensual; mientras tanto, etiquetar claramente "monto total · duración no informada".
 - [ ] **Presupuesto MEF vinculado por entidad** (PIA/PIM/devengado vía META, no ejecutora). Permite el ratio **gasto vs. personal** = lectura de eficiencia.
 - [ ] **Búsqueda full-text real (Supabase).** El esquema y `load_supabase.py` ya existen; cargar los 403k para `buscar_persona()` con fuzzy, en vez de shards por letra.
 - [ ] **Declaraciones juradas (Contraloría):** bienes/rentas/intereses + evolución, como hipótesis con confianza (anti-overclaiming).
@@ -62,4 +65,7 @@ Cerrar las brechas que convierten el portal en herramienta de **eficiencia del E
 
 ## Próximo paso sugerido
 
-**Fase A → Página de Designaciones** (el dato ya está generado, es la entrega de mayor valor con menor esfuerzo).
+1. **Cruce masivo locadores ↔ planilla por DNI** (hoy 0 por DNI: la planilla del PTE no trae DNI). Con el monto mensual ya calculado,
+   la señal de doble percepción es comparable con el sueldo de planilla.
+2. **Presupuesto MEF por entidad** para el ratio gasto vs. personal.
+3. **Re-barrido mensual programado** de planilla (launchd, día 10) con `barrido_paralelo.sh` + `cerrar_barrido.sh --esperar`.
