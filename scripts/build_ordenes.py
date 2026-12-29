@@ -66,7 +66,7 @@ def main() -> None:
     por_moneda: dict[str, dict] = defaultdict(lambda: {"n": 0, "monto": 0.0})
     by_ruc = defaultdict(lambda: {"nombre": "", "dni": "", "n": 0, "monto": 0.0, "entidades": set(),
                                   "desc": set(), "_ocids": set(), "ocid": "",
-                                  "dias": 0, "monto_con_dur": 0.0, "n_dur": 0})
+                                  "dias": 0, "meses_div": 0.0, "monto_con_dur": 0.0, "n_dur": 0})
     fechas: list[str] = []
     for r in rows(SRC):
         if not r.get("ruc"):
@@ -96,6 +96,8 @@ def main() -> None:
             g["monto"] += m
             if oc in dias_por_ocid:
                 g["dias"] += dias_por_ocid[oc]
+                # una orden de pocos días no se extrapola a un mes completo: cuenta como mínimo 1 mes
+                g["meses_div"] += max(dias_por_ocid[oc] / MES, 1.0)
                 g["monto_con_dur"] += m
                 g["n_dur"] += 1
         except (TypeError, ValueError):
@@ -116,7 +118,7 @@ def main() -> None:
             # meses de servicio contratados (suma de periodos; órdenes simultáneas se suman) y
             # promedio por mes = monto de las órdenes con periodo / esos meses. None si ninguna trae periodo.
             "meses": round(g["dias"] / MES, 1) if g["dias"] else None,
-            "mensual": round(g["monto_con_dur"] / (g["dias"] / MES)) if g["dias"] else None,
+            "mensual": round(g["monto_con_dur"] / g["meses_div"]) if g["meses_div"] else None,
             "ordenes_con_periodo": g["n_dur"],
             "fuente_url": RECORD_URL.format(ocid=g["ocid"]) if g["ocid"] else "",
             "en_planilla": bool(cz["match"]), "match": cz["match"], "confianza": cz["confianza"],
@@ -144,7 +146,8 @@ def main() -> None:
                             "por nombre normalizado (match=nombre, POSSIBLE_ALTA, homónimo posible). "
                             "Describe una coincidencia; no afirma irregularidad."),
                   "duracion": ("meses y mensual salen del periodo del contrato en el record OCDS de cada orden "
-                               "(contracts.period). mensual = monto de las órdenes con periodo / meses contratados; "
+                               "(contracts.period). mensual = monto de las órdenes con periodo / meses contratados, "
+                               "contando cada orden como mínimo 1 mes para no extrapolar órdenes de pocos días; "
                                "si el locador tiene órdenes simultáneas, cobra más que eso en esos meses."),
                   "ordenes_con_periodo": sum(g["n_dur"] for g in by_ruc.values()),
                   "moneda": "PEN",

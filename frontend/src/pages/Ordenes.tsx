@@ -105,7 +105,7 @@ export function Ordenes() {
       {lista.length > 0 && <Pagination page={page} pages={pages} setPage={setPage} total={total} />}
       <p className="mt-3 text-[11px] text-ink-faint">
         Fuente: OCDS/OECE (contrataciones abiertas){d.periodo ? `, órdenes de ${d.periodo[0]} a ${d.periodo[1]}` : ""}. El monto es el <b>valor total de cada orden acumulado</b> en ese periodo (no de un año ni mensual).
-        "Por mes" divide el monto de las órdenes que informan su periodo de contrato en el record OCDS entre los meses contratados; si un locador tiene órdenes simultáneas, en esos meses cobra más que ese promedio.
+        "Por mes" divide el monto de las órdenes que informan su periodo de contrato en el record OCDS entre los meses contratados, contando cada orden como mínimo un mes; si un locador tiene órdenes simultáneas, en esos meses cobra más que ese promedio.
         "Figura también en la planilla" es una <b>coincidencia</b> con la planilla del PTE: por <b>DNI</b> (misma persona) o por <b>nombre</b> (homónimo posible). No implica irregularidad (la locación puede ser en otra entidad o período). RUC y DNI son los que publica el OECE; rectificaciones: <a className="underline" href="mailto:carlos@cardenas.pe">carlos@cardenas.pe</a>.
       </p>
     </div>
