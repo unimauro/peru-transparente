@@ -262,6 +262,28 @@ def probar(n: int) -> None:
     print(f"{ok}/{min(n, len(rows))} normas con nombre extraído (hoy {hoy})")
 
 
+def compactar() -> None:
+    """Deduplica data/designaciones.csv por (fuente_url, nombre, rol), conservando la última captura."""
+    if not OUT.exists():
+        return
+    with OUT.open(encoding="utf-8") as fh:
+        filas = list(csv.DictReader(fh))
+    unicas: dict[tuple, dict] = {}
+    for r in filas:
+        unicas[(r.get("fuente_url", ""), r.get("nombre", ""), r.get("rol", ""))] = r
+    # una norma sin nombre extraído queda redundante si ya hay filas con nombre para esa misma norma
+    con_nombre = {k[0] for k in unicas if k[1]}
+    salida = [r for k, r in unicas.items() if k[1] or k[0] not in con_nombre]
+    salida.sort(key=lambda r: (r.get("fecha", ""), r.get("fuente_url", "")), reverse=True)
+    tmp = OUT.with_suffix(".csv.tmp")
+    with tmp.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows({k: r.get(k, "") for k in FIELDS} for r in salida)
+    tmp.replace(OUT)
+    print(f"  compactado: {len(filas)} → {len(salida)} filas únicas", flush=True)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--desde", default="2026-07-21", help="aaaa-mm-dd (por defecto 2026-07-21)")
@@ -283,8 +305,13 @@ def main() -> None:
         with OUT.open(encoding="utf-8") as fh:
             if fh.readline().strip().split(",") != FIELDS:
                 start = 0   # el CSV es de un formato anterior: se rehace la ventana completa
+    # Ya no se borra el CSV al reiniciar la ventana: con el corte de --max-minutes la reescritura
+    # quedaba a medias y el conteo publicado oscilaba entre 713 y 2,872 de un día a otro (dic-2026).
+    # Ahora se ACUMULA y al final se deduplica por (norma, persona, rol), quedando la captura más nueva.
     if start == 0 and OUT.exists():
-        OUT.unlink()   # corrida desde el inicio → reescribe la ventana completa
+        with OUT.open(encoding="utf-8") as fh:
+            if fh.readline().strip().split(",") != FIELDS:
+                OUT.unlink()   # formato anterior incompatible: se rehace
     hoy = dt.date.today()
     cl_det = None if args.sin_detalle else httpx.Client(timeout=30, headers={"User-Agent": UA},
                                                         follow_redirects=True)
@@ -338,6 +365,7 @@ def main() -> None:
     # solo al terminar la ventana se resetea a 0 (la próxima corrida la rehace completa);
     # si se cortó por tiempo, se conserva `start` para continuar donde quedó.
     CKPT.write_text(json.dumps({"start": 0 if completo else start}))
+    compactar()
     cl.close()
     if cl_det:
         cl_det.close()
