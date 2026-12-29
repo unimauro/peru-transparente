@@ -27,6 +27,8 @@ from pii import enmascarar_pii  # noqa: E402
 SRC = Path("data/ordenes_servicio.csv")
 OUT = Path("frontend/public/data/ordenes_servicio.json")
 RECORD_URL = "https://contratacionesabiertas.oece.gob.pe/api/v1/record/{ocid}"
+DUR = Path("data/ordenes_duracion.csv")   # scripts/enriquecer_ordenes_duracion.py (periodo del contrato)
+MES = 30.44
 
 
 def na(s: str) -> str:
@@ -50,9 +52,21 @@ def main() -> None:
     print(f"  planilla: {planilla.n_filas:,} filas · {len(planilla.por_dni):,} con DNI · "
           f"{len(planilla.por_tokens):,} nombres indexados")
 
+    # duración por orden (días) desde el record OCDS; sin ella el monto no dice si cubre 1 o 12 meses
+    dias_por_ocid: dict[str, int] = {}
+    if DUR.exists():
+        for r in csv.DictReader(DUR.open(encoding="utf-8")):
+            try:
+                d = int(r.get("dias") or 0)
+            except ValueError:
+                d = 0
+            if 0 < d <= 1100:   # descarta periodos absurdos (>3 años) por error de carga
+                dias_por_ocid[r["ocid"]] = d
+
     por_moneda: dict[str, dict] = defaultdict(lambda: {"n": 0, "monto": 0.0})
     by_ruc = defaultdict(lambda: {"nombre": "", "dni": "", "n": 0, "monto": 0.0, "entidades": set(),
-                                  "desc": set(), "_ocids": set(), "ocid": ""})
+                                  "desc": set(), "_ocids": set(), "ocid": "",
+                                  "dias": 0, "monto_con_dur": 0.0, "n_dur": 0})
     fechas: list[str] = []
     for r in rows(SRC):
         if not r.get("ruc"):
@@ -78,7 +92,12 @@ def main() -> None:
         g["nombre"] = r["proveedor"]
         g["n"] += 1
         try:
-            g["monto"] += float(r["monto"])
+            m = float(r["monto"])
+            g["monto"] += m
+            if oc in dias_por_ocid:
+                g["dias"] += dias_por_ocid[oc]
+                g["monto_con_dur"] += m
+                g["n_dur"] += 1
         except (TypeError, ValueError):
             pass
         g["entidades"].add(r["entidad"])
@@ -94,6 +113,11 @@ def main() -> None:
             "ruc": ruc, "dni": g["dni"], "nombre": g["nombre"], "n": g["n"],
             "monto": round(g["monto"]), "entidades": len(g["entidades"]),
             "servicios": list(g["desc"])[:4],
+            # meses de servicio contratados (suma de periodos; órdenes simultáneas se suman) y
+            # promedio por mes = monto de las órdenes con periodo / esos meses. None si ninguna trae periodo.
+            "meses": round(g["dias"] / MES, 1) if g["dias"] else None,
+            "mensual": round(g["monto_con_dur"] / (g["dias"] / MES)) if g["dias"] else None,
+            "ordenes_con_periodo": g["n_dur"],
             "fuente_url": RECORD_URL.format(ocid=g["ocid"]) if g["ocid"] else "",
             "en_planilla": bool(cz["match"]), "match": cz["match"], "confianza": cz["confianza"],
             "entidad_planilla": cz["entidad"],
@@ -119,6 +143,10 @@ def main() -> None:
                   "cruce": ("en_planilla/cruces: coincidencia con la planilla del PTE por DNI (match=dni, ALTA) o "
                             "por nombre normalizado (match=nombre, POSSIBLE_ALTA, homónimo posible). "
                             "Describe una coincidencia; no afirma irregularidad."),
+                  "duracion": ("meses y mensual salen del periodo del contrato en el record OCDS de cada orden "
+                               "(contracts.period). mensual = monto de las órdenes con periodo / meses contratados; "
+                               "si el locador tiene órdenes simultáneas, cobra más que eso en esos meses."),
+                  "ordenes_con_periodo": sum(g["n_dur"] for g in by_ruc.values()),
                   "moneda": "PEN",
                   "nota_moneda": "Totales solo en soles (PEN); otras monedas se cuentan aparte en por_moneda.",
                   "por_moneda": {k: {"n": v["n"], "monto": round(v["monto"])} for k, v in por_moneda.items()}},

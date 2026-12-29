@@ -6,6 +6,7 @@ interface Loc {
   id: string; ruc: string; dni: string; nombre: string; n: number; monto: number;
   entidades: number; servicios: string[]; fuente_url?: string;
   en_planilla: boolean; match: "dni" | "nombre" | ""; confianza: string; entidad_planilla: string;
+  meses?: number | null; mensual?: number | null; ordenes_con_periodo?: number;
 }
 interface Data {
   total_locadores: number; total_ordenes: number; monto_total: number;
@@ -69,6 +70,7 @@ export function Ordenes() {
                 <th className="px-4 py-3">Servicio(s)</th>
                 <th className="px-4 py-3 text-right">Órdenes</th>
                 <th className="px-4 py-3 text-right">Monto</th>
+                <th className="px-4 py-3 text-right" title="Monto de las órdenes con periodo informado entre los meses contratados">Por mes</th>
               </tr>
             </thead>
             <tbody>
@@ -84,6 +86,16 @@ export function Ordenes() {
                   <td className="px-4 py-3 text-ink-soft">{l.servicios.slice(0, 2).map((s, i) => <div key={i} className="truncate text-[11px]">{s}</div>)}{l.entidades > 1 && <span className="text-[10px] text-ink-faint">{l.entidades} entidades</span>}</td>
                   <td className="px-4 py-3 text-right tabular text-ink">{l.n}</td>
                   <td className="px-4 py-3 text-right tabular font-semibold text-peru-redsoft">{money(l.monto)}</td>
+                  <td className="px-4 py-3 text-right tabular text-ink">
+                    {l.mensual != null ? (
+                      <>
+                        {money(l.mensual)}
+                        <div className="text-[10px] text-ink-faint">
+                          {fmt.format(l.meses ?? 0)} meses{l.ordenes_con_periodo != null && l.ordenes_con_periodo < l.n ? ` · ${l.ordenes_con_periodo} de ${l.n} órdenes` : ""}
+                        </div>
+                      </>
+                    ) : <span className="text-[11px] text-ink-faint">sin periodo</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -93,6 +105,7 @@ export function Ordenes() {
       {lista.length > 0 && <Pagination page={page} pages={pages} setPage={setPage} total={total} />}
       <p className="mt-3 text-[11px] text-ink-faint">
         Fuente: OCDS/OECE (contrataciones abiertas){d.periodo ? `, órdenes de ${d.periodo[0]} a ${d.periodo[1]}` : ""}. El monto es el <b>valor total de cada orden acumulado</b> en ese periodo (no de un año ni mensual).
+        "Por mes" divide el monto de las órdenes que informan su periodo de contrato en el record OCDS entre los meses contratados; si un locador tiene órdenes simultáneas, en esos meses cobra más que ese promedio.
         "Figura también en la planilla" es una <b>coincidencia</b> con la planilla del PTE: por <b>DNI</b> (misma persona) o por <b>nombre</b> (homónimo posible). No implica irregularidad (la locación puede ser en otra entidad o período). RUC y DNI son los que publica el OECE; rectificaciones: <a className="underline" href="mailto:carlos@cardenas.pe">carlos@cardenas.pe</a>.
       </p>
     </div>

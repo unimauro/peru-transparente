@@ -27,6 +27,11 @@ if [ -f data/ordenes_servicio.csv ]; then
   rm -f /tmp/ord.head /tmp/ord.body
 fi
 
+echo "▶ 2.5/6  Duración de las órdenes nuevas (record OCDS, periodo del contrato), ${MIN} min…"
+# El feed /releases no trae el periodo; el record sí. Resumable: solo pide los ocid sin duración.
+"$PY" scripts/enriquecer_ordenes_duracion.py --max-minutes "$MIN" || \
+  echo "  (duración de órdenes: sin avance hoy; build_ordenes usa lo que ya haya)"
+
 echo "▶ 3/6  Refrescando contratos/adjudicaciones (bulk OCDS mensual)…"
 # Bulk incremental: solo re-descarga meses cuyo SHA cambió (checkpoint). Ventana
 # corta = meses recientes; el histórico se carga una vez con --desde a mano.

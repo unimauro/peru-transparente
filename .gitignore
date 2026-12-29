@@ -60,3 +60,4 @@ data/funcionarios_v2.checkpoint.json
 
 # Re-barridos paralelos de planilla (lotes, CSV y checkpoints por trabajador; se integran con integrar_rebarrido.py)
 data/barrido/
+data/ordenes_duracion.csv
