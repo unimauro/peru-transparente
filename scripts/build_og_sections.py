@@ -23,7 +23,16 @@ con = json.loads((PUB / "data/contratos.json").read_text()) if (PUB / "data/cont
 cob = json.loads((PUB / "data/cobertura.json").read_text()) if (PUB / "data/cobertura.json").exists() else {}
 red = json.loads((PUB / "data/personas_red.json").read_text()) if (PUB / "data/personas_red.json").exists() else {}
 n_personas = sum(len(json.loads(f.read_text()).get("items", [])) for f in (PUB / "data/personas").glob("*.json"))
+cst = json.loads((PUB / "data/costo_estado.json").read_text()) if (PUB / "data/costo_estado.json").exists() else {}
+tra = json.loads((PUB / "data/trayectorias_poder.json").read_text()) if (PUB / "data/trayectorias_poder.json").exists() else {}
+nue = json.loads((PUB / "data/nuevos_funcionarios.json").read_text()) if (PUB / "data/nuevos_funcionarios.json").exists() else {}
+ords = json.loads((PUB / "data/ordenes_servicio.json").read_text()) if (PUB / "data/ordenes_servicio.json").exists() else {}
+masa = (((cst.get("planilla_mensual") or {}).get("airhsp") or {}).get("activos") or {}).get("masa_mensual") or 0
 fmt = lambda n: f"{int(n):,}".replace(",", " ")
+
+# Slug del enlace para compartir → ruta del SPA, cuando difieren. /sueldos redirigía a /#/sueldos,
+# que no existe (la página es /salarios): los enlaces ya compartidos caían en "no encontrada".
+RUTA = {"sueldos": "salarios"}
 
 SECCIONES = {
     "funcionarios": ("Servidores públicos", "Todo el personal del Estado con cargo, dependencia y sueldo",
@@ -42,6 +51,16 @@ SECCIONES = {
                   f"{fmt(san.get('total_sanciones', 0))} sanciones vigentes", "#e4572e"),
     "cobertura": ("¿Quién publica su planilla?", "Qué entidades del Estado transparentan su personal, qué regímenes y con cuánto atraso",
                   f"{fmt((cob.get('resumen') or {}).get('sin_datos', 0))} entidades sin personal publicado", "#f3c04c"),
+    "costo": ("¿Cuánto cuesta el Estado?", "Lo que pagan en sueldos el Gobierno Nacional y los regionales, cada mes y cada segundo",
+              f"S/ {fmt(masa / 1e6)} millones al mes", "#f3c04c"),
+    "trayectorias": ("Trayectorias de poder", "Quién fue mando en varias instituciones del Estado, de 2015 a 2026",
+                     f"{fmt((tra.get('summary') or {}).get('total', 0))} trayectorias", "#a78bfa"),
+    "nuevos": ("Nuevos funcionarios", "Designaciones en El Peruano y altas de planilla desde julio de 2026",
+               f"{fmt(((nue.get('meta') or {}).get('universo') or {}).get('total', 0))} incorporaciones", "#22c55e"),
+    "ordenes": ("Locadores de servicio", "Personas con órdenes de servicio del Estado y su cruce con la planilla",
+                f"{fmt(ords.get('total_locadores', 0))} locadores", "#e4572e"),
+    "historico": ("Histórico de planillas", "Busca a una persona y mira su paso por el Estado desde 2015",
+                  "2015 → 2026", "#4f8cff"),
     "contratos": ("Contratos del Estado", "Quién compra y quién vende: adjudicaciones OCDS/SEACE por entidad y proveedor",
                   f"S/ {fmt((con.get('_meta') or {}).get('monto_total', 0))} adjudicado", "#1aa3c0"),
 }
@@ -90,6 +109,7 @@ def main() -> None:
         subprocess.run(["rsvg-convert", "-w", "1200", "-h", "630", str(svgp), "-o", str(PUB / "og" / f"{slug}.png")], check=True)
         svgp.unlink()
         # stub HTML
+        ruta = RUTA.get(slug, slug)
         stub = PUB / slug
         stub.mkdir(exist_ok=True)
         (stub / "index.html").write_text(f"""<!doctype html><html lang="es"><head><meta charset="utf-8"/>
@@ -102,9 +122,9 @@ def main() -> None:
 <meta property="og:url" content="{SITE}/{slug}"/>
 <meta name="twitter:card" content="summary_large_image"/>
 <meta name="twitter:image" content="{SITE}/og/{slug}.png"/>
-<script>location.replace("{BASE}/#/{slug}");</script>
-<meta http-equiv="refresh" content="0;url={BASE}/#/{slug}"/>
-</head><body>Redirigiendo a <a href="{BASE}/#/{slug}">{titulo}</a>…</body></html>""", encoding="utf-8")
+<script>location.replace("{BASE}/#/{ruta}");</script>
+<meta http-equiv="refresh" content="0;url={BASE}/#/{ruta}"/>
+</head><body>Redirigiendo a <a href="{BASE}/#/{ruta}">{titulo}</a>…</body></html>""", encoding="utf-8")
         print(f"  ✔ {slug}: og/{slug}.png + {slug}/index.html")
     print("Listo. Comparte los links de PATH (ej. .../peru-transparente/personas) para el preview por sección.")
 
