@@ -6,6 +6,7 @@
 # Si el validador falla NO se publica nada (mismo criterio que actualizar.sh).
 #
 # Uso: ./scripts/cerrar_barrido.sh            # integra y publica ya
+#      LOTES="a.out.csv b.out.csv" ./scripts/cerrar_barrido.sh  # solo esos lotes
 #      ./scripts/cerrar_barrido.sh --esperar  # espera a que barrido_paralelo.sh escriba "barrido terminado"
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -24,7 +25,8 @@ cp data/funcionarios.csv "data/barrido/respaldo/funcionarios.$(date +%F).csv"
 cp data/funcionarios.checkpoint.json data/_planillas_compartidas.json data/barrido/respaldo/
 
 echo "▶ integrando lotes"
-for f in data/barrido/*.out.csv; do
+# LOTES permite publicar un avance parcial (p. ej. LOTES="data/barrido/lote_con_*.out.csv data/barrido/parcial/*.out.csv")
+for f in ${LOTES:-data/barrido/*.out.csv}; do
   [ -f "${f%.csv}.checkpoint.json" ] || { echo "  (sin checkpoint: $f, se omite)"; continue; }
   "$PY" scripts/integrar_rebarrido.py "$f" | tail -1
 done
